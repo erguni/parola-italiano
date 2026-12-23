@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#C85A32" />
+  <meta name="description" content="Parola — Çevrimdışı çalışan, SM-2 aralıklı tekrarlı ve sesli telaffuzlu İtalyanca kelime kartları PWA." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Parola" />
+
+  <title>Parola — İtalyanca Flashcards</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="tricolor"><i></i><i></i><i></i></span>
+            <span class="brand-letter">P</span>
+          </div>
+          <div class="brand-text">
+            <h1>Parola</h1>
+            <span class="brand-sub">İtalyanca Kartlar</span>
+          </div>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Ana menü">
+          <button class="nav-btn active" data-tab="study">Çalış</button>
+          <button class="nav-btn" data-tab="sentences">Cümle</button>
+          <button class="nav-btn" data-tab="decks">Desteler</button>
+          <button class="nav-btn" data-tab="cards">Sözlük</button>
+          <button class="nav-btn" data-tab="stats">İstatistik</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="streak-pill" id="streakPill" title="Günlük çalışma serisi">
+            <span aria-hidden="true">🔥</span>
+            <span id="streakCount">0</span>
+          </div>
+          <span class="offline-pill hidden" id="offlinePill" title="Çevrimdışı mod aktif">Çevrimdışı</span>
+          <button class="icon-btn install-btn hidden" id="installBtn" title="Uygulama olarak yükle">
+            <span>Yükle</span>
+          </button>
+          <button class="icon-btn" id="themeToggle" aria-label="Temayı değiştir" title="Açık / Koyu Tema">
+            <span id="themeIcon">🌙</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="main-content">
+      <!-- STUDY VIEW -->
+      <section class="view active" id="view-study" aria-label="Çalışma ekranı">
+        <div class="study-controls">
+          <div class="control-group">
+            <label class="sr-only" for="studyDeckSelect">Deste seç</label>
+            <select id="studyDeckSelect" class="select-input"></select>
+          </div>
+
+          <div class="control-pills">
+            <button class="pill-btn" id="directionToggle" title="Kart yönünü değiştir">
+              IT → TR
+            </button>
+            <div class="segmented" role="group" aria-label="Çalışma şekli">
+              <button class="seg-btn active" data-study-style="flip">Kart</button>
+              <button class="seg-btn" data-study-style="type">Yaz</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="session-meta">
+          <div class="session-badges">
+            <div class="mode-pills" role="group" aria-label="Oturum modu">
+              <button class="mode-pill active" data-session-mode="due" type="button">Günlük Tekrar</button>
+              <button class="mode-pill" id="browseModeBtn" data-session-mode="browse" type="button">Tümünü Gez (96)</button>
+              <button class="mode-pill hidden" id="shuffleBrowseBtn" type="button" title="Kart sırasını karıştır">🔀 Karıştır</button>
+            </div>
+            <span class="queue-counter" id="queueCounter">0 / 0</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="sessionProgressFill"></div>
+          </div>
+        </div>
+
+        <!-- Active Card Stage -->
+        <div id="studyStage" class="study-stage">
+          <div class="card-scene" id="cardScene">
+            <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Kartı çevirmek için tıklayın veya Boşluk tuşuna basın">
+              <!-- Front Face -->
+              <div class="card-face card-front">
+                <div class="card-header">
+                  <div class="card-tags">
+                    <span class="tag tag-deck" id="frontDeckTag">Deste</span>
+                    <span class="tag tag-pos" id="frontPosTag">ifade</span>
+                    <span class="tag tag-level" id="frontLevelTag">A1</span>
+                  </div>
+                  <button class="mini-icon-btn" id="editCurrentCardBtn" title="Kartı düzenle" aria-label="Kartı düzenle">✎</button>
+                </div>
+
+                <div class="card-body">
+                  <p class="card-side-label" id="frontLangLabel">İTALYANCA</p>
+                  <h2 class="card-word" id="frontWord">Buongiorno</h2>
+                  <p class="card-pron" id="frontPron">buon-COR-no</p>
+
+                  <div class="audio-bar" id="frontAudioBar">
+                    <button class="audio-btn" id="frontSpeakBtn" type="button" title="İtalyanca dinle (S)">
+                      <span>🔊</span> Dinle
+                    </button>
+                    <button class="audio-btn audio-btn-slow" id="frontSlowSpeakBtn" type="button" title="Yavaş dinle (L)">
+                      <span>🐢</span> Yavaş
+                    </button>
+                  </div>
+
+                  <!-- Typing Practice Area (only visible in 'type' style) -->
+                  <form class="type-form hidden" id="typeForm">
+                    <div class="type-input-row">
+                      <input type="text" id="typeAnswerInput" class="text-input" placeholder="Karşılığını yaz..." autocomplete="off" spellcheck="false" />
+                      <button type="submit" class="primary-btn">Kontrol</button>
+                    </div>
+                    <p class="type-feedback hidden" id="typeFeedback"></p>
+                  </form>
+                </div>
+
+                <div class="card-footer">
+                  <span class="tap-hint" id="tapHint">Cevabı görmek için dokun veya <kbd>Boşluk</kbd></span>
+                </div>
+              </div>
+
+              <!-- Back Face -->
+              <div class="card-face card-back">
+                <div class="card-header">
+                  <div class="card-tags">
+                    <span class="tag tag-deck" id="backDeckTag">Deste</span>
+                    <span class="tag tag-pos" id="backPosTag">ifade</span>
+                    <span class="tag tag-level" id="backLevelTag">A1</span>
+                  </div>
+                  <button class="mini-icon-btn" id="editCurrentCardBtnBack" title="Kartı düzenle" aria-label="Kartı düzenle">✎</button>
+                </div>
+
+                <div class="card-body">
+                  <p class="card-side-label" id="backLangLabel">TÜRKÇE</p>
+                  <h2 class="card-word card-word-back" id="backMeaning">Günaydın</h2>
+                  <p class="card-subword" id="backItalianRef">Buongiorno</p>
+                  <p class="card-pron" id="backPron">buon-COR-no</p>
+
+                  <div class="audio-bar">
+                    <button class="audio-btn" id="backSpeakBtn" type="button" title="Kelimeyi dinle (S)">
+                      <span>🔊</span> Kelime
+                    </button>
+                    <button class="audio-btn audio-btn-slow" id="backSlowSpeakBtn" type="button" title="Yavaş dinle (L)">
+                      <span>🐢</span> Yavaş
+                    </button>
+                  </div>
+
+                  <div class="example-box" id="exampleBox">
+                    <div class="example-head">
+                      <span class="example-label">ÖRNEK CÜMLE</span>
+                      <button class="mini-audio-btn" id="exampleSpeakBtn" type="button" title="Örnek cümleyi dinle">🔊 Dinle</button>
+                    </div>
+                    <p class="example-it" id="exampleIt">Buongiorno! Come sta oggi?</p>
+                    <p class="example-tr" id="exampleTr">Günaydın! Bugün nasılsınız?</p>
+                  </div>
+                </div>
+
+                <div class="card-footer">
+                  <span class="tap-hint">Ön yüze dönmek için karta dokun</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Show Answer CTA (before flip) -->
+          <div class="flip-action-bar" id="flipActionBar">
+            <button class="primary-btn btn-lg btn-full" id="revealAnswerBtn" type="button">
+              Cevabı Göster
+            </button>
+          </div>
+
+          <!-- SM-2 Rating Buttons (after flip) -->
+          <div class="rating-bar hidden" id="ratingBar" aria-label="Hatırlama zorluğunu seç">
+            <button class="rate-btn rate-again" data-rating="1" type="button">
+              <span class="rate-key">1</span>
+              <span class="rate-title">Tekrar</span>
+              <span class="rate-interval" id="int-1">2 dk</span>
+            </button>
+            <button class="rate-btn rate-hard" data-rating="2" type="button">
+              <span class="rate-key">2</span>
+              <span class="rate-title">Zor</span>
+              <span class="rate-interval" id="int-2">12 sa</span>
+            </button>
+            <button class="rate-btn rate-good" data-rating="3" type="button">
+              <span class="rate-key">3</span>
+              <span class="rate-title">İyi</span>
+              <span class="rate-interval" id="int-3">1 gün</span>
+            </button>
+            <button class="rate-btn rate-easy" data-rating="4" type="button">
+              <span class="rate-key">4</span>
+              <span class="rate-title">Kolay</span>
+              <span class="rate-interval" id="int-4">4 gün</span>
+            </button>
+          </div>
+          <!-- Browse Navigation Bar (only in 'browse' mode) -->
+          <div class="browse-bar hidden" id="browseNavBar">
+            <button class="secondary-btn" id="prevCardBtn" type="button">← Önceki</button>
+            <button class="primary-btn" id="browseFlipBtn" type="button">Kartı Çevir</button>
+            <button class="secondary-btn" id="nextCardBtn" type="button">Sonraki →</button>
+          </div>
+        </div>
+
+        <!-- Empty / Session Complete State -->
+        <div id="studyDoneState" class="empty-card hidden">
+          <div class="empty-emoji">🎉</div>
+          <h2>Bravissimo!</h2>
+          <p id="studyDoneText">Bu destede bugünlük tekrar edilecek tüm kartları tamamladın.</p>
+          <div class="done-actions">
+            <button class="primary-btn" id="startCramBtn" type="button">Serbest Pratik (Karışık)</button>
+            <button class="secondary-btn" id="goToDecksBtn" type="button">Diğer Destelere Bak</button>
+          </div>
+        </div>
+
+        <p class="kbd-legend">
+          Kısayollar: <kbd>Boşluk</kbd> Çevir · <kbd>1</kbd>–<kbd>4</kbd> Puanla · <kbd>S</kbd> Dinle · <kbd>L</kbd> Yavaş
+        </p>
+      </section>
+
+      <!-- SENTENCES / CÜMLE ATÖLYESİ VIEW -->
+      <section class="view" id="view-sentences" aria-label="Cümle kalıpları atölyesi">
+        <div class="study-controls">
+          <div class="control-group">
+            <label class="sr-only" for="sentencePatternSelect">Cümle kalıbı seç</label>
+            <select id="sentencePatternSelect" class="select-input"></select>
+          </div>
+
+          <div class="control-pills">
+            <div class="segmented" role="group" aria-label="Cümle çalışma modu">
+              <button class="seg-btn active" data-sentence-mode="build" type="button">🧩 Cümle Kur</button>
+              <button class="seg-btn" data-sentence-mode="blank" type="button">✏️ Boşluk</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="session-meta">
+          <div class="session-badges">
+            <span class="mode-badge" id="sentenceDoneCount">✓ 0 / 36 tamamlandı</span>
+            <span class="queue-counter" id="sentenceCounter">1 / 36</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="sentenceProgressFill"></div>
+          </div>
+        </div>
+
+        <div class="sentence-stage">
+          <div class="formula-card" id="sentenceFormulaCard">
+            <div class="formula-top">
+              <span class="tag tag-deck" id="sentencePatternTag">Olumlu Cümle</span>
+              <span class="formula-code" id="sentenceFormulaCode">(Özne) + Fiil + Nesne</span>
+            </div>
+            <p class="formula-tip" id="sentencePatternTip"></p>
+          </div>
+
+          <div class="sentence-card">
+            <p class="card-side-label">TÜRKÇE ANLAMI</p>
+            <h2 class="sentence-prompt" id="sentenceTrPrompt">Her sabah bir kahve içiyorum.</h2>
+
+            <!-- Mode A: Word Ordering / Sentence Builder -->
+            <div id="sentenceBuildArea" class="sentence-build-area">
+              <div class="answer-zone" id="sentenceAnswerZone" aria-label="Oluşturduğun İtalyanca cümle"></div>
+              <div class="word-bank" id="sentenceWordBank" aria-label="Kelime seçenekleri"></div>
+              <div class="build-actions">
+                <button class="secondary-btn" id="sentenceClearBtn" type="button">Temizle</button>
+                <button class="secondary-btn" id="sentenceHintBtn" type="button">💡 İpucu</button>
+                <button class="primary-btn" id="sentenceCheckBtn" type="button">Kontrol Et</button>
+              </div>
+            </div>
+
+            <!-- Mode B: Fill in the Blank -->
+            <div id="sentenceBlankArea" class="sentence-blank-area hidden">
+              <p class="blank-sentence" id="sentenceBlankText">___ un caffè ogni mattina.</p>
+              <div class="blank-options" id="sentenceBlankOptions"></div>
+            </div>
+
+            <!-- Feedback & Explanation -->
+            <div class="sentence-feedback hidden" id="sentenceFeedback">
+              <div class="sf-head">
+                <strong id="sentenceFeedbackTitle">Doğru!</strong>
+                <div class="sf-audio">
+                  <button class="mini-audio-btn" id="sentenceSpeakBtn" type="button">🔊 Dinle</button>
+                  <button class="mini-audio-btn" id="sentenceSlowSpeakBtn" type="button">🐢 Yavaş</button>
+                </div>
+              </div>
+              <p class="sf-it" id="sentenceFeedbackIt"></p>
+              <p class="sf-note" id="sentenceFeedbackNote"></p>
+            </div>
+          </div>
+
+          <div class="browse-bar">
+            <button class="secondary-btn" id="sentencePrevBtn" type="button">← Önceki</button>
+            <button class="secondary-btn" id="sentenceShuffleBtn" type="button">🔀 Karıştır</button>
+            <button class="primary-btn" id="sentenceNextBtn" type="button">Sonraki →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- DECKS VIEW -->
+      <section class="view" id="view-decks" aria-label="Desteler">
+        <div class="section-head">
+          <div>
+            <h2>İtalyanca Desteler</h2>
+            <p class="muted">Konuya göre seçip aralıklı tekrar veya serbest pratik yap.</p>
+          </div>
+          <button class="primary-btn" id="openNewDeckBtn" type="button">+ Yeni Deste</button>
+        </div>
+
+        <div class="decks-grid" id="decksGrid"></div>
+      </section>
+
+      <!-- CARDS / DICTIONARY VIEW -->
+      <section class="view" id="view-cards" aria-label="Sözlük ve kart yönetimi">
+        <div class="section-head">
+          <div>
+            <h2>Sözlük & Kartlar</h2>
+            <p class="muted" id="cardsSummaryText">Toplam 96 kart</p>
+          </div>
+          <button class="primary-btn" id="openNewCardBtn" type="button">+ Yeni Kart</button>
+        </div>
+
+        <div class="filter-bar">
+          <input type="search" id="cardSearchInput" class="text-input" placeholder="İtalyanca veya Türkçe ara..." />
+          <select id="cardDeckFilter" class="select-input"></select>
+          <select id="cardMasteryFilter" class="select-input">
+            <option value="all">Tüm Durumlar</option>
+            <option value="new">Yeni</option>
+            <option value="learning">Öğreniliyor</option>
+            <option value="mastered">Uzmanlaşıldı</option>
+          </select>
+        </div>
+
+        <div class="cards-list" id="cardsList"></div>
+      </section>
+
+      <!-- STATS & SETTINGS VIEW -->
+      <section class="view" id="view-stats" aria-label="İstatistikler ve ayarlar">
+        <div class="section-head">
+          <div>
+            <h2>İlerleme & Ayarlar</h2>
+            <p class="muted">Tüm verilerin cihazında yerel olarak saklanır.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card stat-goal-card">
+            <div class="goal-ring-wrap">
+              <svg class="goal-ring" viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="ring-bg" cx="50" cy="50" r="42" />
+                <circle class="ring-fg" id="goalRingFg" cx="50" cy="50" r="42" />
+              </svg>
+              <div class="goal-ring-center">
+                <strong id="todayReviewsVal">0</strong>
+                <span id="todayGoalLabel">/ 20</span>
+              </div>
+            </div>
+            <div>
+              <h3>Bugünkü Hedef</h3>
+              <p class="muted" id="todayGoalNote">Günlük tekrarına başla!</p>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label">Aktif Seri</span>
+            <strong class="stat-value" id="statStreak">0 gün</strong>
+            <span class="muted">Üst üste çalışma</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label">Uzmanlaşılan</span>
+            <strong class="stat-value" id="statMastered">0</strong>
+            <span class="muted" id="statLearningSub">0 öğreniliyor</span>
+          </div>
+
+          <div class="stat-card">
+            <span class="stat-label">Toplam Kart</span>
+            <strong class="stat-value" id="statTotalCards">96</strong>
+            <span class="muted" id="statDueSub">0 tekrar bekliyor</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Son 14 Gün Aktivitesi</h3>
+            <span class="muted" id="last14Total">0 tekrar</span>
+          </div>
+          <div class="activity-chart" id="activityChart"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Çalışma Tercihleri</h3>
+          <div class="settings-list">
+            <label class="setting-row">
+              <div>
+                <strong>Günlük Kart Hedefi</strong>
+                <span class="muted">Her gün tamamlamak istediğin tekrar sayısı</span>
+              </div>
+              <select id="settingDailyGoal" class="select-input select-sm">
+                <option value="10">10 kart</option>
+                <option value="20">20 kart</option>
+                <option value="30">30 kart</option>
+                <option value="50">50 kart</option>
+              </select>
+            </label>
+
+            <label class="setting-row">
+              <div>
+                <strong>Otomatik İtalyanca Seslendirme</strong>
+                <span class="muted">Yeni kart açıldığında otomatik oku</span>
+              </div>
+              <input type="checkbox" id="settingAutoSpeak" class="switch" />
+            </label>
+
+            <label class="setting-row">
+              <div>
+                <strong>Okunuş İpucu Göster</strong>
+                <span class="muted">Türkçe telaffuz rehberini kartta göster</span>
+              </div>
+              <input type="checkbox" id="settingShowPron" class="switch" />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Yedekleme & Veri</h3>
+          <p class="muted">Kendi kartlarını ve tüm öğrenme geçmişini JSON olarak dışa aktarabilir veya başka bir cihaza yükleyebilirsin.</p>
+          <div class="backup-actions">
+            <button class="secondary-btn" id="exportJsonBtn" type="button">⬇ Yedeği İndir (JSON)</button>
+            <label class="secondary-btn file-btn">
+              ⬆ Yedek Yükle (JSON)
+              <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+            </label>
+            <button class="danger-btn" id="resetProgressBtn" type="button">İlerlemeyi Sıfırla</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="bottom-nav" aria-label="Alt menü">
+      <button class="bnav-btn active" data-tab="study">
+        <span class="bnav-icon">🃏</span>
+        <span>Çalış</span>
+      </button>
+      <button class="bnav-btn" data-tab="sentences">
+        <span class="bnav-icon">🧩</span>
+        <span>Cümle</span>
+      </button>
+      <button class="bnav-btn" data-tab="decks">
+        <span class="bnav-icon">📚</span>
+        <span>Desteler</span>
+      </button>
+      <button class="bnav-btn" data-tab="cards">
+        <span class="bnav-icon">🔎</span>
+        <span>Sözlük</span>
+      </button>
+      <button class="bnav-btn" data-tab="stats">
+        <span class="bnav-icon">📊</span>
+        <span>İstatistik</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Card Add/Edit Modal -->
+  <dialog class="modal" id="cardModal">
+    <form class="modal-card" id="cardForm" method="dialog">
+      <div class="modal-head">
+        <h3 id="cardModalTitle">Yeni Kart Ekle</h3>
+        <button class="mini-icon-btn" type="button" data-close-modal="cardModal" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editCardId" />
+        <div class="form-grid">
+          <label class="field">
+            <span>Deste</span>
+            <select id="cardDeckInput" class="select-input" required></select>
+          </label>
+          <label class="field">
+            <span>Seviye</span>
+            <select id="cardLevelInput" class="select-input">
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>İtalyanca Kelime / İfade *</span>
+          <input type="text" id="cardItInput" class="text-input" placeholder="örn. La finestra" required />
+        </label>
+
+        <label class="field">
+          <span>Türkçe Anlamı *</span>
+          <input type="text" id="cardTrInput" class="text-input" placeholder="örn. Pencere" required />
+        </label>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Okunuş İpucu (isteğe bağlı)</span>
+            <input type="text" id="cardPronInput" class="text-input" placeholder="örn. la fi-NES-tra" />
+          </label>
+          <label class="field">
+            <span>Tür (isteğe bağlı)</span>
+            <input type="text" id="cardPosInput" class="text-input" placeholder="örn. isim (f), fiil" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Örnek İtalyanca Cümle (isteğe bağlı)</span>
+          <input type="text" id="cardExItInput" class="text-input" placeholder="örn. Apri la finestra, per favore." />
+        </label>
+
+        <label class="field">
+          <span>Örnek Türkçe Çeviri (isteğe bağlı)</span>
+          <input type="text" id="cardExTrInput" class="text-input" placeholder="örn. Pencereyi aç, lütfen." />
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="danger-btn hidden" id="deleteCardModalBtn" type="button">Sil</button>
+        <div class="spacer"></div>
+        <button class="secondary-btn" type="button" data-close-modal="cardModal">Vazgeç</button>
+        <button class="primary-btn" type="submit">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Deck Add Modal -->
+  <dialog class="modal" id="deckModal">
+    <form class="modal-card" id="deckForm" method="dialog">
+      <div class="modal-head">
+        <h3>Yeni Deste Oluştur</h3>
+        <button class="mini-icon-btn" type="button" data-close-modal="deckModal" aria-label="Kapat">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Deste Adı (Türkçe) *</span>
+          <input type="text" id="deckTitleInput" class="text-input" placeholder="örn. İş & Ofis" required />
+        </label>
+        <label class="field">
+          <span>İtalyanca Alt Başlık</span>
+          <input type="text" id="deckSubInput" class="text-input" placeholder="örn. Lavoro e Ufficio" />
+        </label>
+        <div class="form-grid">
+          <label class="field">
+            <span>Emoji İkon</span>
+            <input type="text" id="deckIconInput" class="text-input" value="🇮🇹" maxlength="4" />
+          </label>
+          <label class="field">
+            <span>Seviye</span>
+            <select id="deckLevelInput" class="select-input">
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Kısa Açıklama</span>
+          <input type="text" id="deckDescInput" class="text-input" placeholder="Bu destede neler var?" />
+        </label>
+      </div>
+      <div class="modal-foot">
+        <div class="spacer"></div>
+        <button class="secondary-btn" type="button" data-close-modal="deckModal">Vazgeç</button>
+        <button class="primary-btn" type="submit">Oluştur</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
