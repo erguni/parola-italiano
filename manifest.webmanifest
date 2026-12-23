@@ -1,0 +1,47 @@
+{
+  "name": "Parola — İtalyanca Flashcards",
+  "short_name": "Parola",
+  "description": "Türkçe konuşanlar için çevrimdışı çalışan, aralıklı tekrarlı (SM-2) ve sesli telaffuzlu İtalyanca kelime kartları.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF7F2",
+  "theme_color": "#C85A32",
+  "lang": "tr",
+  "categories": ["education", "books"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Günlük Tekrar",
+      "short_name": "Çalış",
+      "url": "./index.html#study",
+      "description": "Günü gelen İtalyanca kartları çalış"
+    },
+    {
+      "name": "Kart Ekle",
+      "short_name": "Yeni Kart",
+      "url": "./index.html#add",
+      "description": "Yeni İtalyanca kelime ekle"
+    }
+  ]
+}
